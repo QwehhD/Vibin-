@@ -172,6 +172,44 @@ function emptyState({ iconName = "info", title, message, action } = {}) {
 
 /** Shown when outbound requests are blocked (sandboxed preview, offline device).
     Login and the online Marketplace both need real network access. */
+/**
+ * Membuka hasil Promise.allSettled. Mengembalikan nilai yang berhasil DAN daftar
+ * kegagalannya, supaya permintaan yang ditolak Spotify tidak tampil sebagai rak
+ * kosong — sebelumnya 403 tidak bisa dibedakan dari koleksi yang memang kosong.
+ */
+function settle(results, labels = []) {
+  const values = [], errors = [];
+  results.forEach((r, i) => {
+    if (r.status === "fulfilled") { values.push(r.value); return; }
+    values.push(null);
+    const e = r.reason || {};
+    errors.push({ label: labels[i] || "Permintaan", status: e.status, message: e.message || String(e) });
+  });
+  return { values, errors };
+}
+
+/** Banner yang menyebutkan persis apa yang ditolak Spotify, beserta kemungkinan sebabnya. */
+function apiErrorBanner(errors) {
+  if (!errors || !errors.length) return null;
+  const body = el("div", {},
+    el("strong", {}, "Spotify menolak sebagian permintaan"),
+    el("ul", { class: "banner__list" },
+      ...errors.map((e) => el("li", {},
+        `${e.label}: ${e.status ? "HTTP " + e.status + " \u2014 " : ""}${e.message}`))));
+  if (errors.some((e) => e.status === 403)) {
+    body.append(el("p", {},
+      "HTTP 403 umumnya berarti app Spotify-mu masih Development Mode dan akun ini belum didaftarkan. "
+      + "Buka dashboard Spotify \u2192 app-mu \u2192 Settings \u2192 User Management, tambahkan nama dan email akun Spotify ini, lalu muat ulang."));
+  }
+  if (errors.some((e) => e.status === 401)) {
+    body.append(el("p", {}, "HTTP 401 berarti token kedaluwarsa atau scope-nya kurang \u2014 hubungkan ulang di Pengaturan."));
+  }
+  if (errors.some((e) => e.status === 429)) {
+    body.append(el("p", {}, "HTTP 429 berarti terlalu banyak permintaan \u2014 tunggu sebentar lalu muat ulang."));
+  }
+  return el("div", { class: "banner banner--warn" }, icon("warning", 18), body);
+}
+
 function restrictedBanner() {
   if (market.isOnline() !== false) return null;
   return el("div", { class: "banner banner--warn" }, icon("warning", 18),
@@ -414,11 +452,16 @@ async function renderHome() {
   const live = session.isLoggedIn;
   let recent = [], top = [], playlists = [];
 
+  let apiErrors = [];
+
   if (live) {
-    const [r, t, p] = await Promise.allSettled([api.recentlyPlayed(20), api.topItems("artists", 12), api.playlists(20)]);
-    recent = r.status === "fulfilled" ? (r.value?.items || []) : [];
-    top = t.status === "fulfilled" ? (t.value?.items || []) : [];
-    playlists = p.status === "fulfilled" ? (p.value?.items || []) : [];
+    const { values, errors } = settle(
+      await Promise.allSettled([api.recentlyPlayed(20), api.topItems("artists", 12), api.playlists(20)]),
+      ["Riwayat putar", "Artis teratas", "Playlist"]);
+    recent = values[0]?.items || [];
+    top = values[1]?.items || [];
+    playlists = values[2]?.items || [];
+    apiErrors = errors;
   } else {
     recent = demo.RECENT;
     top = demo.ARTISTS;
@@ -429,6 +472,9 @@ async function renderHome() {
 
   const restricted = restrictedBanner();
   if (restricted) frag.append(restricted);
+
+  const homeErrors = apiErrorBanner(apiErrors);
+  if (homeErrors) frag.append(homeErrors);
 
   if (!live) {
     frag.append(el("div", { class: "banner" }, icon("info", 18),
@@ -555,13 +601,16 @@ function renderSearchResults(data) {
 
 async function renderLibrary() {
   view().replaceChildren(loading("Memuat koleksi…"));
-  let playlists = [], albums = [], tracks = [];
+  let playlists = [], albums = [], tracks = [], apiErrors = [];
   try {
     if (session.isLoggedIn) {
-      const [p, a, t] = await Promise.allSettled([api.playlists(50), api.savedAlbums(30), api.savedTracks(30)]);
-      playlists = p.status === "fulfilled" ? p.value?.items || [] : [];
-      albums = a.status === "fulfilled" ? (a.value?.items || []).map((i) => i.album) : [];
-      tracks = t.status === "fulfilled" ? (t.value?.items || []).map((i) => i.track) : [];
+      const { values, errors } = settle(
+        await Promise.allSettled([api.playlists(50), api.savedAlbums(30), api.savedTracks(30)]),
+        ["Playlist", "Album tersimpan", "Lagu Disukai"]);
+      playlists = values[0]?.items || [];
+      albums = (values[1]?.items || []).map((i) => i.album).filter(Boolean);
+      tracks = (values[2]?.items || []).map((i) => i.track).filter(Boolean);
+      apiErrors = errors;
     } else {
       playlists = demo.PLAYLISTS;
       albums = demo.ALBUMS;
@@ -573,6 +622,9 @@ async function renderLibrary() {
   }
 
   const frag = el("div");
+  const libErrors = apiErrorBanner(apiErrors);
+  if (libErrors) frag.append(libErrors);
+
   if (tracks.length) {
     const rows = el("div", { class: "rows" });
     tracks.slice(0, 10).forEach((t, i) => rows.append(trackRow(t, { index: i + 1 })));
@@ -590,8 +642,12 @@ async function renderLibrary() {
     albums.forEach((a) => shelf.append(cardTile(a, { onClick: openAlbum })));
     frag.append(section("Album tersimpan", shelf));
   }
-  if (!frag.children.length) {
-    frag.append(emptyState({ iconName: "library", title: "Koleksi kosong", message: "Simpan lagu atau album di Spotify, lalu muat ulang." }));
+  if (!tracks.length && !playlists.length && !albums.length) {
+    frag.append(apiErrors.length
+      ? emptyState({ iconName: "warning", title: "Koleksi tidak bisa dimuat",
+          message: "Spotify menolak permintaannya \u2014 lihat keterangan di atas." })
+      : emptyState({ iconName: "library", title: "Koleksi kosong",
+          message: "Akun ini belum punya lagu disukai, album tersimpan, atau playlist. Simpan sesuatu di Spotify lalu muat ulang." }));
   }
   view().replaceChildren(frag);
 }

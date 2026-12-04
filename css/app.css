@@ -726,6 +726,9 @@ input[type="range"]::-moz-range-thumb {
 .banner strong { color: var(--spice-text); display: block; margin-bottom: 2px; font-size: 13px; }
 .banner--warn { background: rgba(255, 184, 0, 0.09); border-color: rgba(255, 184, 0, 0.28); }
 .banner--err { background: rgba(var(--spice-rgb-notification-error), 0.1); border-color: rgba(var(--spice-rgb-notification-error), 0.35); }
+.banner__list { margin: 6px 0 0; padding-left: 18px; font-size: 12px; line-height: 1.5; }
+.banner__list li { margin: 2px 0; }
+.banner p { margin: 8px 0 0; font-size: 12px; line-height: 1.5; opacity: .9; }
 .banner svg { width: 18px; height: 18px; fill: currentColor; flex: none; margin-top: 1px; }
 .banner__actions { display: flex; gap: var(--sp-2); margin-top: var(--sp-3); flex-wrap: wrap; }
 
