@@ -101,7 +101,10 @@ export async function beginLogin() {
     code_challenge: challenge,
     state,
     scope: SCOPES.join(" "),
-    show_dialog: "false"
+    // "true" wajib: dengan "false" Spotify melewati layar login bila browser sudah
+    // punya sesi, sehingga akun yang kebetulan masuk langsung dipakai tanpa bisa
+    // dipilih \u2014 tidak ada cara mengganti akun, dan tidak ada kolom email.
+    show_dialog: "true"
   });
   location.assign(`${AUTH_URL}?${params}`);
 }
@@ -264,7 +267,11 @@ export async function request(path, { method = "GET", body, query, raw = false, 
   const data = text ? tryJson(text, text) : null;
 
   if (!res.ok) {
-    const msg = data?.error?.message || data?.error_description || data?.error || res.statusText;
+    // res.statusText selalu "" di HTTP/2 (yang dipakai api.spotify.com), jadi tanpa
+    // fallback terakhir ini ApiError bisa lahir tanpa pesan dan tampil sebagai "ApiError".
+    const msg = data?.error?.message || data?.error_description
+      || (typeof data?.error === "string" ? data.error : "")
+      || res.statusText || `Spotify menolak permintaan (HTTP ${res.status})`;
     throw new ApiError(String(msg), res.status, data);
   }
   return raw ? { data, res } : data;

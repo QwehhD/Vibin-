@@ -1481,11 +1481,13 @@ async function renderSettings() {
   if (session.isLoggedIn) {
     accountPanel.append(
       el("div", { class: "kv" }, el("span", {}, "Masuk sebagai"), el("span", {}, session.user?.display_name || "—")),
+      el("div", { class: "kv" }, el("span", {}, "Email akun"), el("span", {}, session.user?.email || "\u2014")),
       el("div", { class: "kv" }, el("span", {}, "Paket"), el("span", {}, session.product || "—")),
       el("div", { class: "kv" }, el("span", {}, "Mode pemutar"), el("span", {}, P.state.mode)),
       el("div", { style: { display: "flex", gap: "8px", marginTop: "14px", flexWrap: "wrap" } },
         el("button", { class: "btn btn--sm btn--sub", onClick: openDevicePicker }, icon("device", 15), "Perangkat"),
         el("button", { class: "btn btn--sm btn--sub", onClick: openDiagnostics }, icon("info", 15), "Diagnosa"),
+        el("button", { class: "btn btn--sm btn--sub", onClick: () => { logout(); beginLogin(); } }, icon("refresh", 15), "Ganti akun"),
         el("button", { class: "btn btn--sm btn--ghost", onClick: () => { logout(); location.reload(); } }, "Keluar")));
     if (session.product !== "premium") {
       accountPanel.append(el("div", { class: "banner banner--warn", style: { marginTop: "12px", marginBottom: 0 } },
