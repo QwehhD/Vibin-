@@ -1332,6 +1332,71 @@ function openPasteCode() {
    Developer console
    ========================================================================= */
 
+/**
+ * Menjalankan tiap endpoint penting satu per satu dan melaporkan status HTTP serta
+ * jumlah item yang kembali. Tujuannya membedakan tiga hal yang terlihat sama di UI:
+ * ditolak (403/401), berhasil tapi kosong (200 + 0 item), dan token belum ada.
+ */
+export async function openDiagnostics() {
+  const out = el("div");
+  const summary = el("p", { class: "diag__summary", style: { fontSize: "12.5px", opacity: ".75", marginBottom: "12px" } },
+    "Memeriksa tiap endpoint satu per satu\u2026");
+  out.append(summary);
+  const table = el("div", { class: "rows" });
+  out.append(table);
+  modal({ title: "Diagnosa koneksi Spotify", body: out, isLarge: true });
+
+  // isLibrary menandai endpoint yang mengisi tab Koleksi: kalau ketiganya 200 tapi
+  // nol item, penyebabnya akun yang memang kosong, bukan penolakan Spotify.
+  const probes = [
+    ["Profil (/me)", () => api.me(), false],
+    ["Lagu Disukai (/me/tracks)", () => api.savedTracks(5), true],
+    ["Album tersimpan (/me/albums)", () => api.savedAlbums(5), true],
+    ["Playlist (/me/playlists)", () => api.playlists(5), true],
+    ["Artis teratas (/me/top/artists)", () => api.topItems("artists", 5), false],
+    ["Riwayat putar (/me/player/recently-played)", () => api.recentlyPlayed(5), false],
+    ["Pencarian (/search)", () => api.search("daft punk", "track", 3), false]
+  ];
+
+  const lines = [];
+  for (const [label, run, isLibrary] of probes) {
+    let verdict;
+    try {
+      const r = await run();
+      const n = r?.items?.length ?? r?.tracks?.items?.length ?? (r?.id ? 1 : 0);
+      verdict = { ok: true, text: `200 \u2014 ${n} item`, warn: n === 0 };
+    } catch (e) {
+      verdict = { ok: false, text: `${e.status || "gagal"} \u2014 ${e.message || e}` };
+    }
+    lines.push([label, verdict, isLibrary]);
+    table.append(el("div", { class: "kv" },
+      el("span", {}, label),
+      el("span", { style: { color: verdict.ok ? (verdict.warn ? "#e8b339" : "var(--spice-button)") : "#e8523f" } }, verdict.text)));
+  }
+
+  const failed = lines.filter(([, v]) => !v.ok);
+  const libraryLines = lines.filter(([, , isLib]) => isLib);
+  const libraryAllEmpty = libraryLines.length > 0 && libraryLines.every(([, v]) => v.ok && v.warn);
+  const note = el("div", { class: "banner", style: { marginTop: "14px", marginBottom: 0 } }, icon("info", 18), el("div", {}));
+  const nb = note.lastChild;
+
+  if (failed.some(([, v]) => String(v.text).startsWith("403"))) {
+    nb.append(el("strong", {}, "Akun belum terdaftar di app-mu"),
+      "Semua 403 di atas menandakan app Spotify-mu masih Development Mode. Buka dashboard \u2192 app-mu \u2192 Settings \u2192 User Management, tambahkan nama dan email akun Spotify ini.");
+  } else if (failed.some(([, v]) => String(v.text).startsWith("401"))) {
+    nb.append(el("strong", {}, "Token tidak berlaku"), "Keluar lalu hubungkan ulang akun Spotify di Pengaturan.");
+  } else if (!failed.length && libraryAllEmpty) {
+    nb.append(el("strong", {}, "Semua permintaan berhasil, tapi akunnya kosong"),
+      "Spotify menjawab 200 untuk semua endpoint dan tidak mengembalikan item. Akun ini memang belum punya lagu disukai, album tersimpan, atau playlist \u2014 bukan masalah di aplikasi.");
+  } else if (!failed.length) {
+    nb.append(el("strong", {}, "Koneksi sehat"), "Semua endpoint menjawab 200. Kalau layar masih kosong, muat ulang halaman sekali lagi.");
+  } else {
+    nb.append(el("strong", {}, "Sebagian endpoint gagal"), "Kirim tangkapan layar daftar di atas untuk ditelusuri.");
+  }
+  out.append(note);
+  summary.textContent = `Selesai \u2014 ${lines.length - failed.length} dari ${lines.length} endpoint menjawab 200.`;
+}
+
 export function openConsole() {
   const body = el("div");
   const log = el("div", { class: "console" });
@@ -1420,6 +1485,7 @@ async function renderSettings() {
       el("div", { class: "kv" }, el("span", {}, "Mode pemutar"), el("span", {}, P.state.mode)),
       el("div", { style: { display: "flex", gap: "8px", marginTop: "14px", flexWrap: "wrap" } },
         el("button", { class: "btn btn--sm btn--sub", onClick: openDevicePicker }, icon("device", 15), "Perangkat"),
+        el("button", { class: "btn btn--sm btn--sub", onClick: openDiagnostics }, icon("info", 15), "Diagnosa"),
         el("button", { class: "btn btn--sm btn--ghost", onClick: () => { logout(); location.reload(); } }, "Keluar")));
     if (session.product !== "premium") {
       accountPanel.append(el("div", { class: "banner banner--warn", style: { marginTop: "12px", marginBottom: 0 } },
