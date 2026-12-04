@@ -51,18 +51,30 @@ yang tetap, karena login Spotify mensyaratkan itu. Token, ekstensi, tema, dan
 pengaturan semuanya tersimpan di browser HP-mu, bukan di host.
 
 Artinya hosting gratis sudah cukup, dan tetap hidup walau semua perangkatmu
-mati. Pilih salah satu:
+mati.
+
+**Vercel** (disertakan `vercel.json`):
 
 ```bash
-npx vercel deploy --prod
+npx vercel --prod
 ```
+
+> Wajib pakai `--prod`. Tanpa flag itu Vercel membuat *preview deployment*
+> dengan URL acak yang berubah setiap deploy (`spicefy-k3j9x2.vercel.app`),
+> sehingga tidak akan pernah cocok dengan redirect URI yang terdaftar di
+> Spotify dan login selalu gagal. Hanya domain produksi
+> (`spicefy.vercel.app`) yang stabil.
+
+Alternatif lain:
 
 ```bash
 npx netlify deploy --prod --dir .
 ```
 
 Atau GitHub Pages: push isi folder ini ke sebuah repo, lalu aktifkan Pages di
-Settings → Pages → Deploy from branch.
+Settings → Pages → Deploy from branch. Catatan: Pages melayani repo di
+sub-path (`https://nama.github.io/spicefy/`), jadi redirect URI-nya ikut
+menyertakan nama repo — sedangkan di Vercel situsnya di root.
 
 Self-host di perangkat sendiri (PC di rumah, Termux di HP) juga bisa, tapi
 justru lebih repot: perangkatnya harus selalu menyala, dan karena Spotify
@@ -92,7 +104,11 @@ Tidak ada server perantara; PKCE dipakai sehingga tidak ada client secret.
 - **Android (Chrome):** menu ⋮ → *Add to Home screen*.
 - **iOS (Safari):** tombol Bagikan → *Add to Home Screen*.
 
-Service worker meng-cache shell aplikasi, jadi Spicefy tetap terbuka saat offline.
+Service worker meng-cache shell aplikasi, jadi Spicefy tetap terbuka saat
+offline. Strateginya *stale-while-revalidate*: aplikasi dibuka dari cache
+(instan), lalu berkasnya disegarkan di latar belakang — jadi setelah kamu
+deploy ulang, versi baru aktif pada pembukaan berikutnya tanpa perlu
+menghapus data situs.
 
 ---
 
