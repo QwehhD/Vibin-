@@ -1,0 +1,19 @@
+{
+  "name": "Spicefy — Spicetify-compatible mobile client",
+  "short_name": "Spicefy",
+  "description": "Client Spotify mobile dengan runtime kompatibel Spicetify: pasang ekstensi, tema, dan snippet dari Spicetify Marketplace.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#121212",
+  "theme_color": "#121212",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

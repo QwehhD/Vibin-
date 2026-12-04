@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spicefy — Spicetify-compatible mobile client</title>
+<meta name="theme-color" content="#121212">
+<meta name="description" content="Client Spotify mobile dengan runtime kompatibel Spicetify: pasang ekstensi, tema, dan snippet dari Spicetify Marketplace langsung di HP.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23121212'/%3E%3Cpath d='M20.5 9.2c.6-1.3 1.9-2 3-1.9.2 1.2-.3 2.5-1.3 3.2-.5.4-1.1.6-1.7.6-.2-.7-.1-1.3 0-1.9z' fill='%2362d26f'/%3E%3Cpath d='M19.8 11.3c-1.6 0-2.6.9-3.6.9-1 0-2.2-.9-3.6-.8-1.9.03-3.6 1.1-4.5 2.8-1.9 3.3-.5 8.3 1.4 11 .9 1.3 2 2.8 3.4 2.8 1.3-.05 1.9-.9 3.5-.9 1.6 0 2.1.9 3.5.86 1.5-.03 2.4-1.3 3.3-2.6.7-1 1.2-2 1.6-3.2-2.8-1.1-3.3-5.1-.5-6.7-.9-1.4-2.4-2.2-3.9-2.2z' fill='%23e8523f'/%3E%3C/svg%3E">
+
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<div id="boot" class="boot">
+  <div class="boot__mark" aria-hidden="true">
+    <svg viewBox="0 0 64 64" width="64" height="64">
+      <path d="M41 18c1.2-2.6 3.8-4 6-3.8.4 2.4-.6 5-2.6 6.4-1 .8-2.2 1.2-3.4 1.2-.4-1.4-.2-2.6 0-3.8z" fill="var(--spice-button)"/>
+      <path d="M39.6 22.6c-3.2 0-5.2 1.8-7.2 1.8s-4.4-1.8-7.2-1.6c-3.8.06-7.2 2.2-9 5.6-3.8 6.6-1 16.6 2.8 22 1.8 2.6 4 5.6 6.8 5.6 2.6-.1 3.8-1.8 7-1.8s4.2 1.8 7 1.72c3-.06 4.8-2.6 6.6-5.2 1.4-2 2.4-4 3.2-6.4-5.6-2.2-6.6-10.2-1-13.4-1.8-2.8-4.8-4.4-7.8-4.32z" fill="#e8523f"/>
+    </svg>
+  </div>
+  <div class="boot__title">Spicefy</div>
+  <div class="boot__sub" id="boot-status">Memuat runtime…</div>
+</div>
+
+<div id="app" class="app" hidden>
+
+  <header class="topbar" id="topbar">
+    <div class="topbar__left">
+      <button class="topbar__avatar" id="btn-profile" aria-label="Profil">
+        <span id="avatar-initial">?</span>
+      </button>
+      <h1 class="topbar__title" id="topbar-title">Beranda</h1>
+    </div>
+    <div class="topbar__right" id="topbar-extras">
+      <!-- Spicetify.Topbar.Button targets land here -->
+    </div>
+  </header>
+
+  <main class="view" id="view" tabindex="-1"></main>
+
+  <div class="dock" id="dock">
+    <div class="miniplayer" id="miniplayer" hidden>
+      <div class="miniplayer__progress"><i id="mini-progress"></i></div>
+      <button class="miniplayer__open" id="mini-open">
+        <img class="miniplayer__art" id="mini-art" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+        <span class="miniplayer__meta">
+          <span class="miniplayer__title" id="mini-title">Tidak ada yang diputar</span>
+          <span class="miniplayer__artist" id="mini-artist"></span>
+        </span>
+      </button>
+      <div class="miniplayer__controls">
+        <div class="playbar-slot playbar-slot--mini" id="playbar-left"></div>
+        <button class="iconbtn" id="mini-heart" aria-label="Suka"></button>
+        <button class="iconbtn iconbtn--play" id="mini-play" aria-label="Putar"></button>
+      </div>
+    </div>
+
+    <nav class="tabbar" id="tabbar" aria-label="Navigasi utama"></nav>
+  </div>
+</div>
+
+<section class="np" id="nowplaying" aria-hidden="true">
+  <div class="np__bg" id="np-bg"></div>
+  <div class="np__inner">
+    <header class="np__head">
+      <button class="iconbtn" id="np-close" aria-label="Tutup"></button>
+      <div class="np__context">
+        <span class="np__context-label">Diputar dari</span>
+        <strong id="np-context">Spicefy</strong>
+      </div>
+      <button class="iconbtn" id="np-more" aria-label="Lainnya"></button>
+    </header>
+
+    <div class="np__artwrap">
+      <img class="np__art" id="np-art" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+    </div>
+
+    <div class="np__meta">
+      <div class="np__text">
+        <h2 id="np-title">—</h2>
+        <p id="np-artist"></p>
+      </div>
+      <button class="iconbtn iconbtn--lg" id="np-heart" aria-label="Suka"></button>
+    </div>
+
+    <div class="np__seek">
+      <input type="range" id="np-range" min="0" max="1000" value="0" step="1" aria-label="Posisi lagu">
+      <div class="np__times"><span id="np-pos">0:00</span><span id="np-dur">0:00</span></div>
+    </div>
+
+    <div class="np__controls">
+      <button class="iconbtn" id="np-shuffle" aria-label="Acak"></button>
+      <button class="iconbtn iconbtn--lg" id="np-prev" aria-label="Sebelumnya"></button>
+      <button class="iconbtn iconbtn--play iconbtn--xl" id="np-play" aria-label="Putar"></button>
+      <button class="iconbtn iconbtn--lg" id="np-next" aria-label="Berikutnya"></button>
+      <button class="iconbtn" id="np-repeat" aria-label="Ulangi"></button>
+    </div>
+
+    <div class="np__extras">
+      <button class="chip" id="np-devices"><span data-icon="device"></span> <span id="np-device-name">Perangkat</span></button>
+      <div class="playbar-slot" id="playbar-right"></div>
+      <button class="chip" id="np-queue"><span data-icon="queue"></span> Antrean</button>
+    </div>
+  </div>
+</section>
+
+<div id="modal-host" class="modal-host" aria-live="polite"></div>
+<div id="sheet-host" class="sheet-host"></div>
+<div id="toast-host" class="toast-host" aria-live="polite"></div>
+
+<noscript><p style="color:#fff;padding:24px;font:16px system-ui">Spicefy butuh JavaScript.</p></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

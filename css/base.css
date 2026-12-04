@@ -1,0 +1,182 @@
+/* ===========================================================================
+   Spicefy — base layer
+   Every colour in this app is driven by the Spicetify `--spice-*` variables,
+   which is what makes a real Spicetify colour scheme reskin the whole client.
+   =========================================================================== */
+
+:root {
+  /* --- Spicetify colour scheme contract (defaults = Spicetify "base" theme) --- */
+  --spice-text: #ffffff;
+  --spice-subtext: #a7a7a7;
+  --spice-main: #121212;
+  --spice-main-elevated: #1a1a1a;
+  --spice-highlight: #1a1a1a;
+  --spice-highlight-elevated: #2a2a2a;
+  --spice-sidebar: #000000;
+  --spice-player: #181818;
+  --spice-card: #181818;
+  --spice-shadow: #000000;
+  --spice-selected-row: #ffffff;
+  --spice-button: #1ed760;
+  --spice-button-active: #1ed760;
+  --spice-button-disabled: #3e3e3e;
+  --spice-tab-active: #333333;
+  --spice-notification: #303030;
+  --spice-notification-error: #e22134;
+  --spice-misc: #7f7f7f;
+  --spice-equalizer: #1ed760;
+
+  --spice-rgb-text: 255, 255, 255;
+  --spice-rgb-subtext: 167, 167, 167;
+  --spice-rgb-main: 18, 18, 18;
+  --spice-rgb-main-elevated: 26, 26, 26;
+  --spice-rgb-highlight: 26, 26, 26;
+  --spice-rgb-highlight-elevated: 42, 42, 42;
+  --spice-rgb-sidebar: 0, 0, 0;
+  --spice-rgb-player: 24, 24, 24;
+  --spice-rgb-card: 24, 24, 24;
+  --spice-rgb-shadow: 0, 0, 0;
+  --spice-rgb-selected-row: 255, 255, 255;
+  --spice-rgb-button: 30, 215, 96;
+  --spice-rgb-button-active: 30, 215, 96;
+  --spice-rgb-button-disabled: 62, 62, 62;
+  --spice-rgb-tab-active: 51, 51, 51;
+  --spice-rgb-notification: 48, 48, 48;
+  --spice-rgb-notification-error: 226, 33, 52;
+  --spice-rgb-misc: 127, 127, 127;
+
+  /* --- Shape & motion (not themeable by colour schemes) --- */
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 26px;
+  --r-full: 999px;
+
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  --topbar-h: 56px;
+  --tabbar-h: 58px;
+  --mini-h: 62px;
+
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 220ms;
+
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Album-art derived accent, refreshed on every song change. */
+  --art-accent: var(--spice-button);
+  --art-accent-rgb: var(--spice-rgb-button);
+
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+*::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overscroll-behavior-y: none;
+}
+
+body {
+  background: var(--spice-main);
+  color: var(--spice-text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, h4, p, figure { margin: 0; }
+img { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+a { color: var(--spice-button); text-decoration: none; }
+
+:focus-visible {
+  outline: 2px solid var(--spice-button);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb {
+  background: rgba(var(--spice-rgb-text), 0.22);
+  border-radius: var(--r-full);
+}
+::-webkit-scrollbar-track { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* --- Boot screen -------------------------------------------------------- */
+.boot {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--sp-3);
+  background: var(--spice-main);
+  z-index: 100;
+  transition: opacity 280ms var(--ease);
+}
+.boot--gone { opacity: 0; pointer-events: none; }
+.boot__mark { animation: breathe 2.4s var(--ease) infinite; }
+.boot__title { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+.boot__sub { color: var(--spice-subtext); font-size: 13px; text-align: center; max-width: 280px; }
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+/* --- Utility ------------------------------------------------------------ */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+[hidden] { display: none !important; }
